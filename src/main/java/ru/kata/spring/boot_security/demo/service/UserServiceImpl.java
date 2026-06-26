@@ -42,7 +42,7 @@ public class UserServiceImpl implements UserService {
         user.setPassword(encodedPassword);
         Set<Role> roles = new HashSet<>();
         Arrays.stream(selectedRoles)
-                .forEach(a -> roles.add(roleRepository.findRoleByRole(a)));
+                .forEach(a -> roles.add(roleRepository.findByRole(a)));
         user.setRoles(roles);
         userRepository.save(user);
     }
@@ -60,7 +60,7 @@ public class UserServiceImpl implements UserService {
         oUser.get().setAge(oldUser.getAge());
         Set<Role> roles = new HashSet<>();
         Arrays.stream(selectedRoles)
-                .forEach(x -> roles.add(roleRepository.findRoleByRole(x)));
+                .forEach(x -> roles.add(roleRepository.findByRole(x)));
         oUser.get().setRoles(roles);
         userRepository.save(oUser.get());
     }

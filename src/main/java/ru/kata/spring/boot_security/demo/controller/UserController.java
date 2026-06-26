@@ -13,17 +13,18 @@ import java.security.Principal;
 @RequestMapping("/user")
 public class UserController {
 
-
-    private final UserService userServic;
-
+    private final UserService userService;
 
     public UserController(UserService userService) {
-        this.userServic = userService;
+        this.userService = userService;
     }
 
     @GetMapping()
     public String getUserPage(Model model, Principal principal) {
-        User user = userServic.getUserByUsername(principal.getName());
+        if (principal == null) {
+            return "redirect:/login";
+        }
+        User user = userService.getUserByUsername(principal.getName());
         model.addAttribute("user", user);
         return "user";
     }
