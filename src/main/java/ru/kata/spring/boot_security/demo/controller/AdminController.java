@@ -8,7 +8,8 @@ import ru.kata.spring.boot_security.demo.model.User;
 import ru.kata.spring.boot_security.demo.service.RoleService;
 import ru.kata.spring.boot_security.demo.service.UserService;
 
-import java.util.*;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Controller
@@ -95,6 +96,8 @@ public class AdminController {
         userService.deleteById(id);
         return "redirect:/admin";
     }
+
+
 
     private static class UserView {
         private final Long id;

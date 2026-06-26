@@ -223,7 +223,7 @@
             <!-- Role (Выпадающий список) -->
             <div class="form-group">
                 <label for="rolesList">Role</label>
-                <select id="rolesList" name="rolesList" class="form-control" size="1">
+                <select id="rolesList" name="rolesList" class="form-control" size="2">
                     <option th:each="role : ${allroles}"
                             th:value="${role}"
                             th:text="${role}">

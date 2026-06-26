@@ -2,7 +2,6 @@ package ru.kata.spring.boot_security.demo.service;
 
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.kata.spring.boot_security.demo.model.Role;
@@ -11,6 +10,7 @@ import ru.kata.spring.boot_security.demo.repository.RoleRepository;
 import ru.kata.spring.boot_security.demo.repository.UserRepository;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -25,9 +25,9 @@ public class UserServiceImpl implements UserService {
     }
 
 
-    @Override
     public User findById(Long id) {
-        return userRepository.findById(id).orElse(null);
+        return userRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("User not found with id: " + id));
     }
 
     @Override
@@ -36,15 +36,24 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Transactional
-    public void saveUser(User user, String[] selectedRoles) {
-        String encodedPassword = new BCryptPasswordEncoder().encode(user.getPassword());
-        user.setPassword(encodedPassword);
-        Set<Role> roles = new HashSet<>();
-        Arrays.stream(selectedRoles)
-                .forEach(a -> roles.add(roleRepository.findByRole(a)));
+    public void saveUser(User user, String[] rolesArray) {
+        // Безопасная обработка null: если rolesArray == null, считаем, что ролей нет
+        Set<Role> roles = Optional.ofNullable(rolesArray)
+                .map(arr -> Arrays.stream(arr)
+                        .map(roleName -> roleRepository.findByRole(roleName))
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet()))
+                .orElseGet(HashSet::new);
+
         user.setRoles(roles);
-        userRepository.save(user);
+
+        // Для нового пользователя (id == null) сохраняем с ролями
+        if (user.getId() == null) {
+            userRepository.save(user);
+        } else {
+            // Для обновления: сохраняем пользователя с новыми ролями
+            userRepository.save(user);
+        }
     }
 
 
