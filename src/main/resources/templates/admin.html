@@ -60,14 +60,15 @@
             </thead>
             <tbody>
             <tr th:each="user : ${users}">
+                <!-- Добавлены атрибуты data-* для удобного чтения в JS -->
                 <td th:text="${user.id}" th:attr="data-id=${user.id}">2</td>
                 <td th:text="${user.firstName}" th:attr="data-first-name=${user.firstName}">admin</td>
                 <td th:text="${user.lastName}" th:attr="data-last-name=${user.lastName}">admin</td>
                 <td th:text="${user.age}" th:attr="data-age=${user.age}">35</td>
                 <td th:text="${user.email}" th:attr="data-email=${user.email}">admin@mail.ru</td>
+                <!-- Важно: храним роли как строку "ADMIN, USER" в data-role -->
                 <td th:text="${user.roles}" th:attr="data-role=${user.roles}">ADMIN USER</td>
                 <td>
-                    <!-- Кнопка открытия модального окна -->
                     <button type="button" class="btn-edit"
                             data-toggle="modal"
                             data-target="#editUserModal"
@@ -97,12 +98,8 @@
                 </button>
             </div>
             <div class="modal-body">
-                <!--
-                  ВАЖНО: action формируется динамически через JS, но CSRF токен должен быть внутри формы сразу.
-                  Мы не используем th:action здесь, чтобы не ломать JS логику подстановки ID.
-                -->
                 <form id="editUserForm" method="post">
-                    <!-- CSRF TOKEN - КРИТИЧЕСКИ ВАЖНО ДЛЯ SPRING SECURITY -->
+                    <!-- CSRF TOKEN - КРИТИЧЕСКИ ВАЖНО -->
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
                     <input type="hidden" id="editId" name="id">
@@ -139,7 +136,7 @@
 
                     <div class="form-group">
                         <label>Role</label>
-                        <!-- name изменен на rolesList для соответствия контроллеру -->
+                        <!-- name="rolesList" должен совпадать с @RequestParam в контроллере -->
                         <select id="editRole" name="rolesList" class="form-control" multiple size="2">
                             <option value="ADMIN">ADMIN</option>
                             <option value="USER">USER</option>
@@ -164,14 +161,15 @@
     function fillEditForm(button) {
         var row = button.closest('tr');
 
+        // Получаем данные из атрибутов data-*
         var id = row.querySelector('td:nth-child(1)').getAttribute('data-id');
         var firstName = row.querySelector('td:nth-child(2)').getAttribute('data-first-name');
         var lastName = row.querySelector('td:nth-child(3)').getAttribute('data-last-name');
         var age = row.querySelector('td:nth-child(4)').getAttribute('data-age');
         var email = row.querySelector('td:nth-child(5)').getAttribute('data-email');
-        var role = row.querySelector('td:nth-child(6)').getAttribute('data-role');
+        var rolesString = row.querySelector('td:nth-child(6)').getAttribute('data-role');
 
-        // Заполняем поля
+        // Заполняем поля формы
         document.getElementById('editId').value = id;
         document.getElementById('editIdDisplay').value = id;
         document.getElementById('editFirstName').value = firstName;
@@ -179,12 +177,30 @@
         document.getElementById('editAge').value = age;
         document.getElementById('editEmail').value = email;
 
-        // Логика выбора ролей (поддержка множественного выбора)
+        // --- ИСПРАВЛЕННАЯ ЛОГИКА ДЛЯ РОЛЕЙ ---
         var roleSelect = document.getElementById('editRole');
-        roleSelect.options.selected = role.includes('ADMIN');
-        roleSelect.options.selected = role.includes('USER');
 
-        // Динамически устанавливаем action формы: /admin/update/{id}
+        // 1. Сначала сбрасываем все выбранные опции
+        for (var i = 0; i < roleSelect.options.length; i++) {
+            roleSelect.options[i].selected = false;
+        }
+
+        // 2. Если есть роли, разбираем строку "ADMIN, USER" и выбираем нужные опции
+        if (rolesString) {
+            // Разбиваем строку по запятой и пробелу
+            var selectedRoles = rolesString.split(', ');
+
+            selectedRoles.forEach(function(roleName) {
+                // Ищем опцию с таким значением и помечаем её
+                for (var i = 0; i < roleSelect.options.length; i++) {
+                    if (roleSelect.options[i].value === roleName.trim()) {
+                        roleSelect.options[i].selected = true;
+                    }
+                }
+            });
+        }
+
+        // 3. Динамически устанавливаем action формы: /admin/update/{id}
         var form = document.getElementById('editUserForm');
         form.action = '/admin/update/' + id;
     }

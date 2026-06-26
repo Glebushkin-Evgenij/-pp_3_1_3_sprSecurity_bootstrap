@@ -6,4 +6,5 @@ import java.util.*;
 
 public interface RoleService {
     List<Role> getRoles();
+    Role findRoleBy(String roleName);
 }

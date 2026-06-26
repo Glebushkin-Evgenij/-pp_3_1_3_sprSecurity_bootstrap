@@ -71,34 +71,21 @@ public class AdminController {
                              @RequestParam("age") Byte age,
                              @RequestParam("email") String email,
                              @RequestParam(value = "password", required = false) String password,
-                             @RequestParam("rolesList") String[] selectedRoles) {
+                             @RequestParam(value = "rolesList", required = false) String[] selectedRoles) {
 
         User existingUser = userService.findById(id);
 
-        // Обновляем данные
         existingUser.setFirstName(firstName);
         existingUser.setLastName(lastName);
         existingUser.setAge(age);
         existingUser.setEmail(email);
 
-        // Обновляем пароль только если он введен (не пустой)
         if (password != null && !password.isEmpty()) {
-            existingUser.setPassword(password); // В реальном проекте здесь нужен BCrypt
+            existingUser.setPassword(password);
         }
 
-        // Обновляем роли
-        Set<Role> newRoles = new HashSet<>();
-        if (selectedRoles != null) {
-            for (String roleName : selectedRoles) {
-                Role role = roleService.findByRole(roleName); // Метод должен искать по полю role (например, "ADMIN")
-                if (role != null) {
-                    newRoles.add(role);
-                }
-            }
-        }
-        existingUser.setRoles(newRoles);
-
-        userService.saveUser(existingUser, null); // Передаем null для selectedRoles, так как роли уже установлены в объекте
+        // Передаём selectedRoles в сервис, а не null
+        userService.saveUser(existingUser, selectedRoles);
 
         return "redirect:/admin";
     }
