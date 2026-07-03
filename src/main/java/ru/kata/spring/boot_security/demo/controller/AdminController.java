@@ -7,10 +7,10 @@ import ru.kata.spring.boot_security.demo.model.Role;
 import ru.kata.spring.boot_security.demo.model.User;
 import ru.kata.spring.boot_security.demo.service.RoleService;
 import ru.kata.spring.boot_security.demo.service.UserService;
+import ru.kata.spring.boot_security.demo.service.UserView;
 
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
+
 
 @Controller
 @RequestMapping("/admin")
@@ -26,19 +26,8 @@ public class AdminController {
 
     @GetMapping()
     public String getAllUsers(Model model) {
-        List<User> users = userService.findAll();
 
-        List<UserView> usersView = users.stream().map(u -> {
-            Byte ageByte = (u.getAge() != null) ? u.getAge().byteValue() : null;
-            Set<Role> roles = (u.getRoles() != null) ? u.getRoles() : Set.of();
-            String rolesString = roles.stream()
-                    .map(Role::getRole)
-                    .collect(Collectors.joining(", "));
-
-            return new UserView(u.getId(), u.getUsername(), u.getFirstName(),
-                    u.getLastName(), ageByte, u.getEmail(), rolesString);
-        }).toList();
-
+        List<UserView> usersView = userService.findAllView();
         model.addAttribute("users", usersView);
         return "admin";
     }
@@ -67,27 +56,10 @@ public class AdminController {
 
     @PostMapping(value = "/update/{id}")
     public String updateUser(@PathVariable("id") Long id,
-                             @RequestParam("firstName") String firstName,
-                             @RequestParam("lastName") String lastName,
-                             @RequestParam("age") Byte age,
-                             @RequestParam("email") String email,
-                             @RequestParam(value = "password", required = false) String password,
+                             @ModelAttribute("user") User user,
                              @RequestParam(value = "rolesList", required = false) String[] selectedRoles) {
-
         User existingUser = userService.findById(id);
-
-        existingUser.setFirstName(firstName);
-        existingUser.setLastName(lastName);
-        existingUser.setAge(age);
-        existingUser.setEmail(email);
-
-        if (password != null && !password.isEmpty()) {
-            existingUser.setPassword(password);
-        }
-
-        // Передаём selectedRoles в сервис, а не null
-        userService.saveUser(existingUser, selectedRoles);
-
+        userService.updateUser(existingUser, user, selectedRoles);
         return "redirect:/admin";
     }
 
@@ -95,35 +67,5 @@ public class AdminController {
     public String deleteUser(@PathVariable("id") Long id) {
         userService.deleteById(id);
         return "redirect:/admin";
-    }
-
-
-
-    private static class UserView {
-        private final Long id;
-        private final String username;
-        private final String firstName;
-        private final String lastName;
-        private final Byte age;
-        private final String email;
-        private final String roles;
-
-        public UserView(Long id, String username, String firstName, String lastName, Byte age, String email, String roles) {
-            this.id = id;
-            this.username = username;
-            this.firstName = firstName;
-            this.lastName = lastName;
-            this.age = age;
-            this.email = email;
-            this.roles = roles;
-        }
-
-        public Long getId() { return id; }
-        public String getUsername() { return username; }
-        public String getFirstName() { return firstName; }
-        public String getLastName() { return lastName; }
-        public Byte getAge() { return age; }
-        public String getEmail() { return email; }
-        public String getRoles() { return roles; }
     }
 }

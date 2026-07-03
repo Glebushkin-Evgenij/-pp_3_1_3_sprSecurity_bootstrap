@@ -15,7 +15,6 @@
             font-family: Arial, sans-serif;
         }
 
-        /* Верхняя панель (Header) */
         .top-header {
             background-color: #343a40;
             color: #ffffff;
@@ -47,7 +46,6 @@
             background-color: rgba(255,255,255,0.1);
         }
 
-        /* Боковая панель (Sidebar) */
         .sidebar {
             background-color: #343a40;
             height: calc(100vh - 58px);
@@ -71,25 +69,23 @@
             color: white;
         }
 
-        /* Основной контент */
         .content {
             margin-left: 200px;
             margin-top: 20px;
             padding: 20px;
         }
 
-        /* Стили для формы как на скриншоте */
         .form-card {
             background: #fff;
             padding: 30px;
             border-radius: 8px;
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            max-width: 600px; /* Ограничиваем ширину формы */
+            max-width: 600px;
             margin: 0 auto;
         }
 
         .form-group {
-            margin-bottom: 20px; /* Увеличили отступ между полями */
+            margin-bottom: 20px;
         }
 
         .form-group label {
@@ -106,7 +102,7 @@
             border-radius: 4px;
             border: 1px solid #ced4da;
             padding: 10px;
-            width: 100%; /* Поля на всю ширину контейнера */
+            width: 100%;
             box-sizing: border-box;
         }
 
@@ -116,7 +112,7 @@
         }
 
         .btn-add-user {
-            background-color: #28a745; /* Зеленый цвет как на скриншоте */
+            background-color: #28a745;
             color: white;
             border: none;
             padding: 10px 20px;
@@ -132,7 +128,6 @@
             color: white;
         }
 
-        /* Табы (Users table / New user) */
         .nav-tabs .nav-link {
             color: #495057;
             font-weight: 500;
@@ -146,7 +141,6 @@
 </head>
 <body>
 
-<!-- Верхняя панель -->
 <header class="top-header">
     <div class="header-left">
         <span th:if="${#authentication != null}"
@@ -161,18 +155,15 @@
     </div>
 </header>
 
-<!-- Боковая панель -->
 <div class="sidebar">
     <a href="/admin" class="active">Admin</a>
     <a href="/user">User</a>
 </div>
 
-<!-- Основной контент -->
 <div class="content">
     <h2>Admin panel</h2>
     <br>
 
-    <!-- Табы навигации -->
     <ul class="nav nav-tabs" id="myTab" role="tablist">
         <li class="nav-item">
             <a class="nav-link" href="/admin">Users table</a>
@@ -183,44 +174,44 @@
     </ul>
     <br>
 
-    <!-- Карточка формы -->
     <div class="form-card">
         <h4>Add new user</h4>
         <hr>
 
+        <!-- th:object="\${user}" позволяет использовать th:field для привязки к полям объекта -->
         <form th:method="POST" th:action="@{/admin}" th:object="${user}">
 
-            <!-- First Name -->
+            <!-- ИСПРАВЛЕНО: Добавлено поле Username -->
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" th:field="*{username}" id="username" placeholder="Username" class="form-control" required>
+            </div>
+
             <div class="form-group">
                 <label for="firstName">First name</label>
                 <input type="text" th:field="*{firstName}" id="firstName" placeholder="First name" class="form-control">
             </div>
 
-            <!-- Last Name -->
             <div class="form-group">
                 <label for="lastName">Last name</label>
                 <input type="text" th:field="*{lastName}" id="lastName" placeholder="Last name" class="form-control">
             </div>
 
-            <!-- Age -->
             <div class="form-group">
                 <label for="age">Age</label>
                 <input type="number" th:field="*{age}" id="age" placeholder="Age" class="form-control">
             </div>
 
-            <!-- Email -->
             <div class="form-group">
                 <label for="email">Email</label>
                 <input type="email" th:field="*{email}" id="email" placeholder="Email" class="form-control">
             </div>
 
-            <!-- Password -->
             <div class="form-group">
                 <label for="password">Password</label>
                 <input type="password" th:field="*{password}" id="password" placeholder="Password" class="form-control">
             </div>
 
-            <!-- Role (Выпадающий список) -->
             <div class="form-group">
                 <label for="rolesList">Role</label>
                 <select id="rolesList" name="rolesList" class="form-control" size="2">
@@ -231,7 +222,6 @@
                 </select>
             </div>
 
-            <!-- Кнопка отправки -->
             <button type="submit" class="btn-add-user">Add new user</button>
         </form>
     </div>

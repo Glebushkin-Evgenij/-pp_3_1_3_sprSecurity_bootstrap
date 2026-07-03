@@ -14,7 +14,17 @@
         .content { margin-left: 200px; margin-top: 20px; padding: 20px; }
         .btn-edit { background-color: #007bff; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
         .btn-delete { background-color: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        .btn-danger-modal { background-color: #dc3545; color: white; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; }
         .modal-content { border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+
+        /* Стили для полей в модалке как на скриншоте */
+        .delete-modal-row { margin-bottom: 15px; }
+        .delete-modal-label { font-weight: bold; color: #555; font-size: 0.9rem; }
+        .delete-modal-value { background-color: #e9ecef; padding: 8px; border-radius: 4px; color: #333; }
+
+        /* Специальный стиль для списка ролей (каждая роль на новой строке) */
+        .roles-list-item { display: block; margin-bottom: 4px; font-weight: 500; color: #495057; }
+        .roles-list-item:last-child { margin-bottom: 0; }
     </style>
 </head>
 <body>
@@ -50,6 +60,7 @@
             <thead class="thead-light">
             <tr>
                 <th>ID</th>
+                <th>Username</th>
                 <th>First Name</th>
                 <th>Last Name</th>
                 <th>Age</th>
@@ -60,15 +71,16 @@
             </thead>
             <tbody>
             <tr th:each="user : ${users}">
-                <!-- Добавлены атрибуты data-* для удобного чтения в JS -->
+                <!-- Атрибуты data-* для передачи данных в JS -->
                 <td th:text="${user.id}" th:attr="data-id=${user.id}">2</td>
+                <td th:text="${user.username}" th:attr="data-username=${user.username}">admin</td>
                 <td th:text="${user.firstName}" th:attr="data-first-name=${user.firstName}">admin</td>
                 <td th:text="${user.lastName}" th:attr="data-last-name=${user.lastName}">admin</td>
                 <td th:text="${user.age}" th:attr="data-age=${user.age}">35</td>
                 <td th:text="${user.email}" th:attr="data-email=${user.email}">admin@mail.ru</td>
-                <!-- Важно: храним роли как строку "ADMIN, USER" в data-role -->
                 <td th:text="${user.roles}" th:attr="data-role=${user.roles}">ADMIN USER</td>
                 <td>
+                    <!-- Кнопка открытия модального окна редактирования -->
                     <button type="button" class="btn-edit"
                             data-toggle="modal"
                             data-target="#editUserModal"
@@ -76,10 +88,13 @@
                         Edit
                     </button>
 
-                    <form th:method="POST" th:action="@{/admin/delete/{id}(id=${user.id})}"
-                          style="display:inline;" onsubmit="return confirm('Delete?');">
-                        <button type="submit" class="btn-delete">Delete</button>
-                    </form>
+                    <!-- Кнопка открытия модального окна удаления -->
+                    <button type="button" class="btn-delete"
+                            data-toggle="modal"
+                            data-target="#deleteUserModal"
+                            onclick="fillDeleteForm(this)">
+                        Delete
+                    </button>
                 </td>
             </tr>
             </tbody>
@@ -87,7 +102,7 @@
     </div>
 </div>
 
-<!-- Модальное окно редактирования -->
+<!-- Модальное окно РЕДАКТИРОВАНИЯ -->
 <div class="modal fade" id="editUserModal" tabindex="-1" role="dialog" aria-labelledby="editUserModalLabel" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
@@ -99,53 +114,116 @@
             </div>
             <div class="modal-body">
                 <form id="editUserForm" method="post">
-                    <!-- CSRF TOKEN - КРИТИЧЕСКИ ВАЖНО -->
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-
                     <input type="hidden" id="editId" name="id">
-
                     <div class="form-group">
                         <label>ID</label>
                         <input type="text" id="editIdDisplay" class="form-control" readonly>
                     </div>
-
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="editUsername" name="username" class="form-control" required>
+                    </div>
                     <div class="form-group">
                         <label>First name</label>
                         <input type="text" id="editFirstName" name="firstName" class="form-control" required>
                     </div>
-
                     <div class="form-group">
                         <label>Last name</label>
                         <input type="text" id="editLastName" name="lastName" class="form-control" required>
                     </div>
-
                     <div class="form-group">
                         <label>Age</label>
                         <input type="number" id="editAge" name="age" class="form-control" required>
                     </div>
-
                     <div class="form-group">
                         <label>Email</label>
                         <input type="email" id="editEmail" name="email" class="form-control" required>
                     </div>
-
                     <div class="form-group">
                         <label>Password (leave empty to keep current)</label>
                         <input type="password" name="password" class="form-control">
                     </div>
-
                     <div class="form-group">
                         <label>Role</label>
-                        <!-- name="rolesList" должен совпадать с @RequestParam в контроллере -->
                         <select id="editRole" name="rolesList" class="form-control" multiple size="2">
                             <option value="ROLE_ADMIN">ADMIN</option>
                             <option value="ROLE_USER">USER</option>
                         </select>
                     </div>
-
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
                         <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно УДАЛЕНИЯ (ИСПРАВЛЕНО ПОД СКРИНШОТ + Username) -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1" role="dialog" aria-labelledby="deleteUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteUserModalLabel">Delete user</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="deleteUserForm" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <input type="hidden" id="deleteId" name="id">
+
+                    <!-- ID -->
+                    <div class="delete-modal-row">
+                        <div class="delete-modal-label">ID</div>
+                        <div id="deleteDisplayId" class="delete-modal-value"></div>
+                    </div>
+
+                    <!-- Username (Новое поле) -->
+                    <div class="delete-modal-row">
+                        <div class="delete-modal-label">Username</div>
+                        <div id="deleteDisplayUsername" class="delete-modal-value"></div>
+                    </div>
+
+                    <!-- First name -->
+                    <div class="delete-modal-row">
+                        <div class="delete-modal-label">First name</div>
+                        <div id="deleteDisplayFirstName" class="delete-modal-value"></div>
+                    </div>
+
+                    <!-- Last name -->
+                    <div class="delete-modal-row">
+                        <div class="delete-modal-label">Last name</div>
+                        <div id="deleteDisplayLastName" class="delete-modal-value"></div>
+                    </div>
+
+                    <!-- Age -->
+                    <div class="delete-modal-row">
+                        <div class="delete-modal-label">Age</div>
+                        <div id="deleteDisplayAge" class="delete-modal-value"></div>
+                    </div>
+
+                    <!-- Email -->
+                    <div class="delete-modal-row">
+                        <div class="delete-modal-label">Email</div>
+                        <div id="deleteDisplayEmail" class="delete-modal-value"></div>
+                    </div>
+
+                    <!-- Role (ИСПРАВЛЕНО: список ролей, каждая на новой строке) -->
+                    <div class="delete-modal-row">
+                        <div class="delete-modal-label">Role</div>
+                        <!-- Контейнер для списка ролей -->
+                        <div id="deleteDisplayRoleContainer" class="delete-modal-value">
+                            <!-- Сюда JS будет вставлять элементы .roles-list-item -->
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-danger-modal">Delete</button>
                     </div>
                 </form>
             </div>
@@ -158,40 +236,33 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/js/bootstrap.min.js"></script>
 
 <script>
+    // Функция заполнения формы РЕДАКТИРОВАНИЯ
     function fillEditForm(button) {
         var row = button.closest('tr');
-
-        // Получаем данные из атрибутов data-*
         var id = row.querySelector('td:nth-child(1)').getAttribute('data-id');
-        var firstName = row.querySelector('td:nth-child(2)').getAttribute('data-first-name');
-        var lastName = row.querySelector('td:nth-child(3)').getAttribute('data-last-name');
-        var age = row.querySelector('td:nth-child(4)').getAttribute('data-age');
-        var email = row.querySelector('td:nth-child(5)').getAttribute('data-email');
-        var rolesString = row.querySelector('td:nth-child(6)').getAttribute('data-role');
+        var username = row.querySelector('td:nth-child(2)').getAttribute('data-username');
+        var firstName = row.querySelector('td:nth-child(3)').getAttribute('data-first-name');
+        var lastName = row.querySelector('td:nth-child(4)').getAttribute('data-last-name');
+        var age = row.querySelector('td:nth-child(5)').getAttribute('data-age');
+        var email = row.querySelector('td:nth-child(6)').getAttribute('data-email');
+        var rolesString = row.querySelector('td:nth-child(7)').getAttribute('data-role');
 
-        // Заполняем поля формы
         document.getElementById('editId').value = id;
         document.getElementById('editIdDisplay').value = id;
+        document.getElementById('editUsername').value = username;
         document.getElementById('editFirstName').value = firstName;
         document.getElementById('editLastName').value = lastName;
         document.getElementById('editAge').value = age;
         document.getElementById('editEmail').value = email;
 
-        // --- ИСПРАВЛЕННАЯ ЛОГИКА ДЛЯ РОЛЕЙ ---
         var roleSelect = document.getElementById('editRole');
-
-        // 1. Сначала сбрасываем все выбранные опции
         for (var i = 0; i < roleSelect.options.length; i++) {
             roleSelect.options[i].selected = false;
         }
 
-        // 2. Если есть роли, разбираем строку "ADMIN, USER" и выбираем нужные опции
         if (rolesString) {
-            // Разбиваем строку по запятой и пробелу
             var selectedRoles = rolesString.split(', ');
-
             selectedRoles.forEach(function(roleName) {
-                // Ищем опцию с таким значением и помечаем её
                 for (var i = 0; i < roleSelect.options.length; i++) {
                     if (roleSelect.options[i].value === roleName.trim()) {
                         roleSelect.options[i].selected = true;
@@ -200,9 +271,56 @@
             });
         }
 
-        // 3. Динамически устанавливаем action формы: /admin/update/{id}
         var form = document.getElementById('editUserForm');
         form.action = '/admin/update/' + id;
+    }
+
+    // Функция заполнения формы УДАЛЕНИЯ (Обновлена под скриншот и Username)
+    function fillDeleteForm(button) {
+        var row = button.closest('tr');
+
+        // Получаем данные из строки таблицы
+        var id = row.querySelector('td:nth-child(1)').getAttribute('data-id');
+        var username = row.querySelector('td:nth-child(2)').getAttribute('data-username'); // Получаем username
+        var firstName = row.querySelector('td:nth-child(3)').getAttribute('data-first-name');
+        var lastName = row.querySelector('td:nth-child(4)').getAttribute('data-last-name');
+        var age = row.querySelector('td:nth-child(5)').getAttribute('data-age');
+        var email = row.querySelector('td:nth-child(6)').getAttribute('data-email');
+        var rolesString = row.querySelector('td:nth-child(7)').getAttribute('data-role');
+
+        // Заполняем скрытые поля и отображаемые значения
+        document.getElementById('deleteId').value = id;
+        document.getElementById('deleteDisplayId').innerText = id;
+
+        // Заполняем НОВОЕ поле Username
+        document.getElementById('deleteDisplayUsername').innerText = username;
+
+        document.getElementById('deleteDisplayFirstName').innerText = firstName;
+        document.getElementById('deleteDisplayLastName').innerText = lastName;
+        document.getElementById('deleteDisplayAge').innerText = age;
+        document.getElementById('deleteDisplayEmail').innerText = email;
+
+        // --- ЛОГИКА ДЛЯ ROLES (Как на скриншоте: каждая роль на новой строке) ---
+        var roleContainer = document.getElementById('deleteDisplayRoleContainer');
+        roleContainer.innerHTML = ''; // Очищаем контейнер
+
+        if (rolesString) {
+            // Разбиваем строку "ADMIN, USER" на массив
+            var rolesArray = rolesString.split(', ');
+
+            rolesArray.forEach(function(role) {
+                var roleItem = document.createElement('span');
+                roleItem.className = 'roles-list-item';
+                roleItem.innerText = role.trim(); // Убираем лишние пробелы
+                roleContainer.appendChild(roleItem);
+            });
+        } else {
+            roleContainer.innerText = 'No roles assigned';
+        }
+
+        // Устанавливаем правильный action для формы удаления
+        var form = document.getElementById('deleteUserForm');
+        form.action = '/admin/delete/' + id;
     }
 </script>
 

@@ -22,7 +22,6 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public Role findRoleBy(String roleName) {
-        // Возвращаем null, если роль не найдена, вместо выброса исключения
         return rolesRepository.findByRole(roleName);
     }
 }

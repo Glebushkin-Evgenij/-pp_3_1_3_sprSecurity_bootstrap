@@ -12,5 +12,5 @@ public interface UserService extends UserDetailsService {
     void saveUser(User user, String[] selectedRoles);
     void updateUser(User oldUser, User newUser, String[] selectedRoles);
     void deleteById(Long id);
-
+    List<UserView> findAllView();
 }
